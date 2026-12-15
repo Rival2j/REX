@@ -1,0 +1,192 @@
+/* Analizador sintáctico de REX (gramática G0) */
+package rex;
+
+import java_cup.runtime.Symbol;
+import rex.arbol.Nodo;
+import rex.errores.Errores;
+
+parser code {:
+    private Errores errores;
+
+    public parser(Lexer lexer, Errores errores) {
+        super(lexer);
+        this.errores = errores;
+    }
+
+    @Override
+    public void syntax_error(Symbol s) {
+        String encontrado = s.sym == sym.EOF ? "fin de archivo" : "'" + s.value + "'";
+        errores.sintactico("No se esperaba " + encontrado, s.left, s.right);
+    }
+
+    @Override
+    public void unrecovered_syntax_error(Symbol s) throws Exception {
+        errores.sintactico("No fue posible continuar el análisis", s.left, s.right);
+        done_parsing();
+    }
+:};
+
+action code {:
+    private Nodo nodo(String nombre, Nodo... hijos) {
+        return new Nodo(nombre, hijos);
+    }
+
+    private Nodo hoja(String token, Object lexema, int linea, int columna) {
+        return new Nodo(token, (String) lexema, linea, columna);
+    }
+
+    private Nodo simbolo(String token, int linea, int columna) {
+        return new Nodo(token, null, linea, columna);
+    }
+:};
+
+/* 67 tokens del léxico; la gramática G0 usa 32 */
+terminal String TIPO_LIL, TIPO_INT, TIPO_BIGGIE, TIPO_FLOAT, TIPO_DOUBLE,
+    TIPO_CHAR, TIPO_STRING, TIPO_BOOL, TIPO_VOID, TIPO_NODE;
+terminal String IF, ELSE, WHILE, FOR, DO, SWITCH, CASE, DEFAULT, BREAK,
+    CONTINUE, RETURN, TRUE, FALSE, PRINT, READ, NULL;
+terminal String ID, LIT_ENTERO, LIT_REAL, LIT_CADENA;
+terminal String OP_SUMA, OP_RESTA, OP_MULT, OP_DIV, OP_MOD, OP_POT, OP_INC, OP_DEC,
+    OP_ASIG, OP_ASIG_SUMA, OP_ASIG_RESTA, OP_ASIG_MULT, OP_ASIG_DIV, OP_ASIG_MOD,
+    OP_IGUAL, OP_DIFERENTE, OP_MENOR, OP_MAYOR, OP_MENOR_IGUAL, OP_MAYOR_IGUAL,
+    OP_AND, OP_OR, OP_NOT, OP_FLECHA;
+terminal String PAR_ABRE, PAR_CIERRA, LLAVE_ABRE, LLAVE_CIERRA, CORCHETE_ABRE,
+    CORCHETE_CIERRA, PUNTO_COMA, COMA, DOS_PUNTOS, PUNTO, COMILLA_DOBLE, COMILLA_SIMPLE;
+
+non terminal Nodo P, L, S, D, A, I, W, R, B, T, C, E, M, Q, F;
+
+start with P;
+
+P ::=
+      L:x0
+        {: RESULT = nodo("P", x0); :}
+    ;
+
+L ::=
+      S:x0 L:x1
+        {: RESULT = nodo("L", x0, x1); :}
+    | 
+        {: RESULT = nodo("L"); :}
+    ;
+
+S ::=
+      D:x0
+        {: RESULT = nodo("S", x0); :}
+    | A:x0
+        {: RESULT = nodo("S", x0); :}
+    | I:x0
+        {: RESULT = nodo("S", x0); :}
+    | W:x0
+        {: RESULT = nodo("S", x0); :}
+    | R:x0
+        {: RESULT = nodo("S", x0); :}
+    | B:x0
+        {: RESULT = nodo("S", x0); :}
+    | error PUNTO_COMA
+        {: RESULT = nodo("S(error)"); :}
+    ;
+
+D ::=
+      T:x0 ID:x1 PUNTO_COMA:x2
+        {: RESULT = nodo("D", x0, hoja("ID", x1, x1left, x1right), simbolo("PUNTO_COMA", x2left, x2right)); :}
+    | T:x0 ID:x1 OP_ASIG:x2 E:x3 PUNTO_COMA:x4
+        {: RESULT = nodo("D", x0, hoja("ID", x1, x1left, x1right), simbolo("OP_ASIG", x2left, x2right), x3, simbolo("PUNTO_COMA", x4left, x4right)); :}
+    ;
+
+A ::=
+      ID:x0 OP_ASIG:x1 E:x2 PUNTO_COMA:x3
+        {: RESULT = nodo("A", hoja("ID", x0, x0left, x0right), simbolo("OP_ASIG", x1left, x1right), x2, simbolo("PUNTO_COMA", x3left, x3right)); :}
+    ;
+
+I ::=
+      IF:x0 PAR_ABRE:x1 C:x2 PAR_CIERRA:x3 B:x4
+        {: RESULT = nodo("I", simbolo("IF", x0left, x0right), simbolo("PAR_ABRE", x1left, x1right), x2, simbolo("PAR_CIERRA", x3left, x3right), x4); :}
+    | IF:x0 PAR_ABRE:x1 C:x2 PAR_CIERRA:x3 B:x4 ELSE:x5 B:x6
+        {: RESULT = nodo("I", simbolo("IF", x0left, x0right), simbolo("PAR_ABRE", x1left, x1right), x2, simbolo("PAR_CIERRA", x3left, x3right), x4, simbolo("ELSE", x5left, x5right), x6); :}
+    ;
+
+W ::=
+      WHILE:x0 PAR_ABRE:x1 C:x2 PAR_CIERRA:x3 B:x4
+        {: RESULT = nodo("W", simbolo("WHILE", x0left, x0right), simbolo("PAR_ABRE", x1left, x1right), x2, simbolo("PAR_CIERRA", x3left, x3right), x4); :}
+    ;
+
+R ::=
+      RETURN:x0 E:x1 PUNTO_COMA:x2
+        {: RESULT = nodo("R", simbolo("RETURN", x0left, x0right), x1, simbolo("PUNTO_COMA", x2left, x2right)); :}
+    ;
+
+B ::=
+      LLAVE_ABRE:x0 L:x1 LLAVE_CIERRA:x2
+        {: RESULT = nodo("B", simbolo("LLAVE_ABRE", x0left, x0right), x1, simbolo("LLAVE_CIERRA", x2left, x2right)); :}
+    ;
+
+T ::=
+      TIPO_LIL:x0
+        {: RESULT = nodo("T", simbolo("TIPO_LIL", x0left, x0right)); :}
+    | TIPO_INT:x0
+        {: RESULT = nodo("T", simbolo("TIPO_INT", x0left, x0right)); :}
+    | TIPO_BIGGIE:x0
+        {: RESULT = nodo("T", simbolo("TIPO_BIGGIE", x0left, x0right)); :}
+    | TIPO_FLOAT:x0
+        {: RESULT = nodo("T", simbolo("TIPO_FLOAT", x0left, x0right)); :}
+    | TIPO_DOUBLE:x0
+        {: RESULT = nodo("T", simbolo("TIPO_DOUBLE", x0left, x0right)); :}
+    | TIPO_CHAR:x0
+        {: RESULT = nodo("T", simbolo("TIPO_CHAR", x0left, x0right)); :}
+    | TIPO_STRING:x0
+        {: RESULT = nodo("T", simbolo("TIPO_STRING", x0left, x0right)); :}
+    | TIPO_BOOL:x0
+        {: RESULT = nodo("T", simbolo("TIPO_BOOL", x0left, x0right)); :}
+    | TIPO_NODE:x0
+        {: RESULT = nodo("T", simbolo("TIPO_NODE", x0left, x0right)); :}
+    ;
+
+C ::=
+      E:x0 OP_MENOR:x1 E:x2
+        {: RESULT = nodo("C", x0, simbolo("OP_MENOR", x1left, x1right), x2); :}
+    | E:x0 OP_MAYOR:x1 E:x2
+        {: RESULT = nodo("C", x0, simbolo("OP_MAYOR", x1left, x1right), x2); :}
+    | E:x0 OP_IGUAL:x1 E:x2
+        {: RESULT = nodo("C", x0, simbolo("OP_IGUAL", x1left, x1right), x2); :}
+    ;
+
+E ::=
+      E:x0 OP_SUMA:x1 M:x2
+        {: RESULT = nodo("E", x0, simbolo("OP_SUMA", x1left, x1right), x2); :}
+    | E:x0 OP_RESTA:x1 M:x2
+        {: RESULT = nodo("E", x0, simbolo("OP_RESTA", x1left, x1right), x2); :}
+    | M:x0
+        {: RESULT = nodo("E", x0); :}
+    ;
+
+M ::=
+      M:x0 OP_MULT:x1 Q:x2
+        {: RESULT = nodo("M", x0, simbolo("OP_MULT", x1left, x1right), x2); :}
+    | M:x0 OP_DIV:x1 Q:x2
+        {: RESULT = nodo("M", x0, simbolo("OP_DIV", x1left, x1right), x2); :}
+    | Q:x0
+        {: RESULT = nodo("M", x0); :}
+    ;
+
+Q ::=
+      F:x0 OP_POT:x1 Q:x2
+        {: RESULT = nodo("Q", x0, simbolo("OP_POT", x1left, x1right), x2); :}
+    | F:x0
+        {: RESULT = nodo("Q", x0); :}
+    ;
+
+F ::=
+      ID:x0
+        {: RESULT = nodo("F", hoja("ID", x0, x0left, x0right)); :}
+    | LIT_ENTERO:x0
+        {: RESULT = nodo("F", hoja("LIT_ENTERO", x0, x0left, x0right)); :}
+    | LIT_REAL:x0
+        {: RESULT = nodo("F", hoja("LIT_REAL", x0, x0left, x0right)); :}
+    | PAR_ABRE:x0 E:x1 PAR_CIERRA:x2
+        {: RESULT = nodo("F", simbolo("PAR_ABRE", x0left, x0right), x1, simbolo("PAR_CIERRA", x2left, x2right)); :}
+    | ID:x0 PUNTO:x1 ID:x2
+        {: RESULT = nodo("F", hoja("ID", x0, x0left, x0right), simbolo("PUNTO", x1left, x1right), hoja("ID", x2, x2left, x2right)); :}
+    | ID:x0 OP_FLECHA:x1 ID:x2
+        {: RESULT = nodo("F", hoja("ID", x0, x0left, x0right), simbolo("OP_FLECHA", x1left, x1right), hoja("ID", x2, x2left, x2right)); :}
+    ;
+
