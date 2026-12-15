@@ -52,8 +52,11 @@ public class Web {
                 .map(e -> "[" + texto(e.tipo()) + "," + texto(e.codigo()) + "," + texto(e.mensaje())
                         + "," + e.linea() + "," + e.columna() + "]")
                 .collect(Collectors.joining(",", "[", "]"));
+        String simbolos = r.simbolos().stream()
+                .map(s -> "[" + texto(s.nombre()) + "," + texto(s.tipo()) + "," + s.ambito() + "," + s.linea() + "]")
+                .collect(Collectors.joining(",", "[", "]"));
         String json = "{\"tokens\":" + tokens + ",\"errores\":" + errores
-                + ",\"arbol\":" + nodo(r.arbol()) + "}";
+                + ",\"simbolos\":" + simbolos + ",\"arbol\":" + nodo(r.arbol()) + "}";
         responder(x, 200, "application/json", json.getBytes(StandardCharsets.UTF_8));
     }
 

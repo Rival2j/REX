@@ -1,3 +1,6 @@
+node n;
+string nombre = "rex";
+bool activo = true;
 int a = 3;
 int b = 4;
 int total;

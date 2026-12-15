@@ -40,7 +40,7 @@ action code {:
     }
 :};
 
-/* 67 tokens del léxico; la gramática G0 usa 32 */
+/* 67 tokens del léxico; la gramática G0 usa 35 */
 terminal String TIPO_LIL, TIPO_INT, TIPO_BIGGIE, TIPO_FLOAT, TIPO_DOUBLE,
     TIPO_CHAR, TIPO_STRING, TIPO_BOOL, TIPO_VOID, TIPO_NODE;
 terminal String IF, ELSE, WHILE, FOR, DO, SWITCH, CASE, DEFAULT, BREAK,
@@ -188,5 +188,11 @@ F ::=
         {: RESULT = nodo("F", hoja("ID", x0, x0left, x0right), simbolo("PUNTO", x1left, x1right), hoja("ID", x2, x2left, x2right)); :}
     | ID:x0 OP_FLECHA:x1 ID:x2
         {: RESULT = nodo("F", hoja("ID", x0, x0left, x0right), simbolo("OP_FLECHA", x1left, x1right), hoja("ID", x2, x2left, x2right)); :}
+    | LIT_CADENA:x0
+        {: RESULT = nodo("F", hoja("LIT_CADENA", x0, x0left, x0right)); :}
+    | TRUE:x0
+        {: RESULT = nodo("F", hoja("TRUE", x0, x0left, x0right)); :}
+    | FALSE:x0
+        {: RESULT = nodo("F", hoja("FALSE", x0, x0left, x0right)); :}
     ;
 

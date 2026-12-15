@@ -8,11 +8,13 @@ import java.util.List;
 import java_cup.runtime.Symbol;
 import rex.arbol.Nodo;
 import rex.errores.Errores;
+import rex.semantico.Semantico;
+import rex.semantico.TablaSimbolos.Simbolo;
 
 /** Ejecuta el análisis. Lo usan la terminal (Main) y la web (Web). */
 public class Analizador {
     public record Token(int linea, int columna, String nombre, String lexema) {}
-    public record Resultado(List<Token> tokens, Nodo arbol, Errores errores) {}
+    public record Resultado(List<Token> tokens, Nodo arbol, List<Simbolo> simbolos, Errores errores) {}
 
     public static Resultado analizar(String codigo) throws IOException {
         List<Token> tokens = new ArrayList<>();
@@ -31,6 +33,11 @@ public class Analizador {
         } catch (Exception e) {
             errores.sintactico("No se pudo completar el análisis: " + e.getMessage(), 1, 1);
         }
-        return new Resultado(tokens, arbol, errores);
+        // La semántica necesita un árbol completo
+        List<Simbolo> simbolos = List.of();
+        if (arbol != null && !errores.hayErrores()) {
+            simbolos = new Semantico(errores).revisar(arbol).todos();
+        }
+        return new Resultado(tokens, arbol, simbolos, errores);
     }
 }

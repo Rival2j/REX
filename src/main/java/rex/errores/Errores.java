@@ -16,6 +16,10 @@ public class Errores {
         lista.add(new Error("Sintáctico", "", mensaje, linea, columna));
     }
 
+    public void semantico(String codigo, String mensaje, int linea, int columna) {
+        lista.add(new Error("Semántico", codigo, mensaje, linea, columna));
+    }
+
     public boolean hayErrores() {
         return !lista.isEmpty();
     }

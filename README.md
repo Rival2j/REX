@@ -1,6 +1,6 @@
 # REX
 
-Analizador léxico (JFlex) y sintáctico (CUP) del lenguaje REX, con interfaz web.
+Analizador léxico (JFlex), sintáctico (CUP) y semántico del lenguaje REX, con interfaz web.
 
 Lenguajes y Autómatas I. Equipo Los Tilines.
 
@@ -27,4 +27,4 @@ Abrir http://localhost:8080
 
 ## Pendiente
 
-Tabla de símbolos, revisión de tipos y código intermedio.
+Código intermedio.

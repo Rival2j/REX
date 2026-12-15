@@ -36,6 +36,7 @@ summary{cursor:pointer;color:var(--nodo);font-weight:700}
   <h1>REX</h1>
   <button id="correcto">Ejemplo correcto</button>
   <button id="conErrores">Ejemplo con errores</button>
+  <button id="semanticos">Errores semánticos</button>
   <button id="ejecutar" title="Ctrl+Enter">Ejecutar</button>
 </header>
 <main>
@@ -43,7 +44,7 @@ summary{cursor:pointer;color:var(--nodo);font-weight:700}
     <div class="editor"><pre id="numeros"></pre><textarea id="codigo" spellcheck="false" aria-label="Código REX"></textarea></div>
   </section>
   <section>
-    <nav role="tablist"><button data-v="arbol">Árbol</button><button data-v="tokens">Tokens</button><button data-v="errores">Errores</button></nav>
+    <nav role="tablist"><button data-v="arbol">Árbol</button><button data-v="tokens">Tokens</button><button data-v="simbolos">Símbolos</button><button data-v="errores">Errores</button></nav>
     <div id="estado" aria-live="polite">Escribe código y presiona Ejecutar.</div>
     <div id="salida"></div>
   </section>
@@ -54,8 +55,9 @@ const codigo = $('#codigo'), salida = $('#salida'), estado = $('#estado');
 let datos = null, vista = 'arbol';
 
 const ejemplos = {
-  correcto: 'int a = 3;\nint total;\ntotal = a + 2 * a;\n\nif (total < 20) {\n    total = n.valor ** 2;\n} else {\n    total = n->siguiente;\n}\n\nwhile (total > 0) {\n    total = total - 1;\n}\nreturn total;\n',
-  conErrores: 'int x = 5;\nint Suma = 2abc;\nx = 3. + @;\nx = (x + 1;\nx = 2;\n'
+  correcto: 'node n;\nstring nombre = "rex";\nbool activo = true;\nint a = 3;\nint total;\ntotal = a + 2 * a;\n\nif (total < 20) {\n    total = n.valor ** 2;\n} else {\n    total = n->siguiente;\n}\n\nwhile (total > 0) {\n    total = total - 1;\n}\nreturn total;\n',
+  conErrores: 'int x = 5;\nint Suma = 2abc;\nx = 3. + @;\nx = (x + 1;\nx = 2;\n',
+  semanticos: 'int x;\nint x;\ny = 1;\nlilint z = 500;\nstring s = 10;\nx = s + 1;\nx = x.valor;\n'
 };
 
 function numerar() {
@@ -97,9 +99,11 @@ function mostrar(v) {
     const ul = crear('ul');
     ul.append(rama(datos.arbol));
     salida.append(ul);
-  } else if (v === 'tokens') {
+  } else if (v === 'tokens' || v === 'simbolos') {
+    if (v === 'simbolos' && !datos.simbolos.length) return salida.append(crear('p', 'No hay símbolos. Se llenan cuando no hay errores léxicos ni sintácticos.'));
     const t = crear('table');
-    for (const fila of [['Línea', 'Col.', 'Token', 'Lexema'], ...datos.tokens]) {
+    const titulos = v === 'tokens' ? ['Línea', 'Col.', 'Token', 'Lexema'] : ['Nombre', 'Tipo', 'Ámbito', 'Línea'];
+    for (const fila of [titulos, ...datos[v]]) {
       const tr = crear('tr');
       tr.append(...fila.map(c => crear(t.rows.length ? 'td' : 'th', c)));
       t.append(tr);
@@ -121,7 +125,7 @@ async function ejecutar() {
     if (!r.ok) throw new Error(r.status);
     datos = await r.json();
     const n = datos.errores.length;
-    estado.textContent = n ? `${n} error(es). El árbol puede estar incompleto.` : `Análisis correcto: ${datos.tokens.length} tokens.`;
+    estado.textContent = n ? `${n} error(es).` + (datos.errores.some(e => e[0] !== "Semántico") ? " El árbol puede estar incompleto." : "") : `Análisis correcto: ${datos.tokens.length} tokens.`;
     estado.className = n ? 'mal' : '';
     mostrar(n ? 'errores' : vista === 'errores' ? 'arbol' : vista);
   } catch {

@@ -15,6 +15,10 @@ public class Main {
         for (var t : r.tokens()) {
             System.out.printf("%3d:%-3d %-18s %s%n", t.linea(), t.columna(), t.nombre(), t.lexema());
         }
+        System.out.println("\n=== SÍMBOLOS ===");
+        for (var s : r.simbolos()) {
+            System.out.printf("%-20s %-8s ámbito %d, línea %d%n", s.nombre(), s.tipo(), s.ambito(), s.linea());
+        }
         if (r.errores().hayErrores()) {
             System.out.println("\n=== ERRORES ===");
             r.errores().imprimir();
