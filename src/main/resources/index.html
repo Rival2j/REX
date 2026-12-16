@@ -10,7 +10,7 @@
 body{margin:0;height:100vh;display:flex;flex-direction:column;background:var(--fondo);color:var(--tinta);font:15px/1.5 system-ui,sans-serif}
 header{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 16px}
 h1{margin:0 auto 0 0;font:700 24px ui-monospace,"JetBrains Mono",monospace;color:var(--nodo)}
-button{font:inherit;color:var(--tinta);background:var(--hoja);border:1px solid var(--linea);border-radius:6px;padding:5px 12px;cursor:pointer}
+button,select{font:inherit;color:var(--tinta);background:var(--hoja);border:1px solid var(--linea);border-radius:6px;padding:5px 12px;cursor:pointer}
 #ejecutar,[aria-selected=true]{background:var(--nodo);border-color:var(--nodo);color:var(--hoja)}
 main{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:0 16px 16px}
 section{min-width:0;min-height:0;display:flex;flex-direction:column;background:var(--hoja);border:1px solid var(--linea);border-radius:8px;overflow:hidden}
@@ -34,9 +34,9 @@ summary{cursor:pointer;color:var(--nodo);font-weight:700}
 </style>
 <header>
   <h1>REX</h1>
-  <button id="correcto">Ejemplo correcto</button>
-  <button id="conErrores">Ejemplo con errores</button>
-  <button id="semanticos">Errores semánticos</button>
+  <select id="ejemplo" aria-label="Cargar ejemplo">
+    <option value="">Cargar ejemplo…</option>
+  </select>
   <button id="ejecutar" title="Ctrl+Enter">Ejecutar</button>
 </header>
 <main>
@@ -51,13 +51,28 @@ summary{cursor:pointer;color:var(--nodo);font-weight:700}
 </main>
 <script>
 const $ = s => document.querySelector(s);
-const codigo = $('#codigo'), salida = $('#salida'), estado = $('#estado');
-let datos = null, vista = 'arbol';
+const codigo = $('#codigo'), salida = $('#salida'), estado = $('#estado'), selector = $('#ejemplo');
+let datos = null, vista = 'arbol', ejemplos = {};
 
-const ejemplos = {
-  correcto: 'node n;\nstring nombre = "rex";\nbool activo = true;\nint a = 3;\nint total;\ntotal = a + 2 * a;\n\nif (total < 20) {\n    total = n.valor ** 2;\n} else {\n    total = n->siguiente;\n}\n\nwhile (total > 0) {\n    total = total - 1;\n}\nreturn total;\n',
-  conErrores: 'int x = 5;\nint Suma = 2abc;\nx = 3. + @;\nx = (x + 1;\nx = 2;\n',
-  semanticos: 'int x;\nint x;\ny = 1;\nlilint z = 500;\nstring s = 10;\nx = s + 1;\nx = x.valor;\n'
+const etiquetas = {
+  'correcto.rex': 'correcto.rex — General (if, while, nodos)',
+  'correcto_aritmetica.rex': 'correcto_aritmetica.rex — Tipos, potencias y cadenas',
+  'correcto_alcances.rex': 'correcto_alcances.rex — Ámbitos anidados y ciclos',
+  'errores.rex': 'errores.rex — Varios léxicos y sintácticos',
+  'semanticos.rex': 'semanticos.rex — Varios semánticos',
+  'error_E01.rex': 'E01 — Símbolo no permitido',
+  'error_E02.rex': 'E02 — Identificador mal formado',
+  'error_E03.rex': 'E03 — Identificador demasiado largo',
+  'error_E04.rex': 'E04 — Cadena sin cerrar',
+  'error_E05.rex': 'E05 — Comentario de bloque sin cerrar',
+  'error_E06.rex': 'E06 — Número mal formado',
+  'error_E07.rex': 'E07 — Real mal formado',
+  'error_E08.rex': 'E08 — Entero fuera de rango',
+  'error_S01.rex': 'S01 — Variable no declarada',
+  'error_S02.rex': 'S02 — Variable ya declarada',
+  'error_S03.rex': 'S03 — Asignación incompatible',
+  'error_S04.rex': 'S04 — Operación o comparación inválida',
+  'error_S05.rex': 'S05 — Variable no es de tipo node'
 };
 
 function numerar() {
@@ -135,14 +150,51 @@ async function ejecutar() {
     estado.className = 'mal';
   }
 }
+async function cargarEjemplos() {
+  try {
+    const r = await fetch('/ejemplos');
+    if (!r.ok) return;
+    const lista = await r.json();
+    const grupos = {
+      correctos: { titulo: 'Códigos correctos', items: [] },
+      lexicos: { titulo: 'Errores léxicos (E01–E08)', items: [] },
+      semanticos: { titulo: 'Errores semánticos (S01–S05)', items: [] },
+      otros: { titulo: 'Combinados / Otros', items: [] }
+    };
+    for (const item of lista) {
+      ejemplos[item.nombre] = item.codigo;
+      if (item.nombre.startsWith('correcto')) grupos.correctos.items.push(item.nombre);
+      else if (item.nombre.startsWith('error_E')) grupos.lexicos.items.push(item.nombre);
+      else if (item.nombre.startsWith('error_S')) grupos.semanticos.items.push(item.nombre);
+      else grupos.otros.items.push(item.nombre);
+    }
+    for (const g of Object.values(grupos)) {
+      if (!g.items.length) continue;
+      const og = crear('optgroup');
+      og.label = g.titulo;
+      for (const nombre of g.items) {
+        const op = crear('option', etiquetas[nombre] || nombre);
+        op.value = nombre;
+        og.append(op);
+      }
+      selector.append(og);
+    }
+  } catch {}
+}
 $('#ejecutar').onclick = ejecutar;
-for (const id in ejemplos) $('#' + id).onclick = () => { codigo.value = ejemplos[id]; numerar(); ejecutar(); };
+selector.onchange = () => {
+  if (!selector.value) return;
+  codigo.value = ejemplos[selector.value];
+  numerar();
+  ejecutar();
+};
 document.querySelectorAll('nav button').forEach(b => b.onclick = () => mostrar(b.dataset.v));
 codigo.oninput = numerar;
 codigo.onscroll = () => $('#numeros').scrollTop = codigo.scrollTop;
 codigo.onkeydown = e => {
   if (e.key === 'Enter' && e.ctrlKey) ejecutar();
 };
+cargarEjemplos();
 numerar();
 mostrar('arbol');
 </script>

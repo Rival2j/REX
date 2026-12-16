@@ -3,6 +3,9 @@ package rex;
 import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Comparator;
 import java.util.stream.Collectors;
 
 import com.sun.net.httpserver.HttpExchange;
@@ -17,6 +20,7 @@ public class Web {
         int puerto = args.length > 0 ? Integer.parseInt(args[0]) : 8080;
         HttpServer servidor = HttpServer.create(new InetSocketAddress("127.0.0.1", puerto), 0);
         servidor.createContext("/", Web::pagina);
+        servidor.createContext("/ejemplos", Web::ejemplos);
         servidor.createContext("/analizar", Web::analizar);
         servidor.start();
         System.out.println("REX en http://localhost:" + puerto + "  (Ctrl+C para detener)");
@@ -31,6 +35,35 @@ public class Web {
     private static void pagina(HttpExchange x) throws IOException {
         try (var in = Web.class.getResourceAsStream("/index.html")) {
             responder(x, 200, "text/html", in.readAllBytes());
+        }
+    }
+
+    private static void ejemplos(HttpExchange x) throws IOException {
+        if (!x.getRequestMethod().equals("GET")) {
+            responder(x, 405, "text/plain", new byte[0]);
+            return;
+        }
+        Path carpeta = Path.of("ejemplos");
+        String json = "[]";
+        if (Files.isDirectory(carpeta)) {
+            try (var flujo = Files.list(carpeta)) {
+                json = flujo.filter(Files::isRegularFile)
+                        .filter(p -> p.getFileName().toString().endsWith(".rex"))
+                        .sorted(Comparator.comparing(p -> p.getFileName().toString()))
+                        .map(Web::ejemploJson)
+                        .collect(Collectors.joining(",", "[", "]"));
+            }
+        }
+        responder(x, 200, "application/json", json.getBytes(StandardCharsets.UTF_8));
+    }
+
+    private static String ejemploJson(Path archivo) {
+        try {
+            String nombre = archivo.getFileName().toString();
+            String codigo = Files.readString(archivo, StandardCharsets.UTF_8);
+            return "{\"nombre\":" + texto(nombre) + ",\"codigo\":" + texto(codigo) + "}";
+        } catch (IOException e) {
+            throw new java.io.UncheckedIOException(e);
         }
     }
 
