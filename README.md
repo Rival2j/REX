@@ -25,6 +25,18 @@ Abrir http://localhost:8080
 - `src/main/java/rex`: análisis, servidor web, árbol y errores
 - `src/main/resources/index.html`: interfaz
 
-## Pendiente
+## Errores que detecta
+
+| Tipo | Códigos |
+|---|---|
+| Léxicos | E01 a E08 |
+| Semánticos | S01: no declarada, S02: repetida, S03: asignación incompatible, S04: operación no válida, S05: no es node |
+
+## Ejemplos
+
+En la carpeta `ejemplos` hay programas correctos y con errores.
+
+## Pendientegit 
 
 Código intermedio.
+
